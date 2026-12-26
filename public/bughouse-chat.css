@@ -1,0 +1,141 @@
+.board-layout-pieces {
+  position: relative;
+}
+
+#bughouseChat {
+  --requestsAndButtonsHeight: 180px;
+  --chatHeight: calc(var(--boardHeight) - var(--requestsAndButtonsHeight));
+  --tabsHeight: 15px;
+  --chatBoxHeight: calc(var(--chatHeight) - var(--tabsHeight) - 5px);
+  --chatWidth: var(--savedChatWidth, 150px);
+
+  position: absolute;
+
+  right: 100%;
+  top: var(--requestsAndButtonsHeight);
+
+  height: var(--chatHeight);
+  border: 1px solid white;
+
+  width: var(--chatWidth);
+  min-width: 150px;
+
+  padding: 0 2px;
+
+  resize: horizontal;
+  direction: rtl;
+  overflow: hidden;
+}
+
+#bughouseChat * {
+  direction: ltr;
+}
+
+#bughouseChat input {
+  border: 0;
+  outline: 0;
+
+  height: 30px;
+  width: 100%;
+}
+
+.bughouse-chat__tabs {
+  color: white;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.bughouse-chat__tabs .active {
+  background-color: gray;
+}
+
+.bughouse-chat__tabs > * {
+  cursor: pointer;
+}
+
+#bughouseChatContainer {
+  --height: calc(var(--chatBoxHeight) - 30px);
+
+  padding-bottom: 5px;
+
+  color: white;
+  background: rgb(49, 46, 43);
+
+  height: var(--height);
+  max-height: var(--height);
+  overflow-y: auto;
+}
+
+#bughouseChatParticipants {
+  color: white;
+
+  top: 18px;
+  position: absolute;
+  width: calc(var(--chatWidth) - 5px);
+
+  background: rgb(49, 46, 43);
+
+  height: var(--chatBoxHeight);
+  max-height: var(--chatBoxHeight);
+  overflow-y: auto;
+}
+
+.bughouse-chat__popover-box {
+  position: relative;
+}
+
+.bughouse-chat__popover-box.active .bughouse-chat__popover {
+  color: green;
+}
+
+.bughouse-chat__popover-box .partner {
+  display: initial;
+}
+
+.bughouse-chat__popover-box .accept {
+  display: none;
+}
+
+.bughouse-chat__popover-box.active .partner {
+  display: none;
+}
+
+.bughouse-chat__popover-box.active .accept {
+  display: initial;
+}
+
+.bughouse-chat__popover-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.bughouse-chat-message__author {
+  font-weight: bold;
+  color: lightgrey;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bughouse-chat-message__content {
+  color: white;
+}
+
+.bughouse-chat-message__author-time {
+  font-weight: normal;
+  font-size: 11px;
+  color: lightgray;
+}
+
+.no-access-bughouse-chat {
+  color: white;
+  padding: 0 2px;
+}
+
+.no-access-bughouse-chat a {
+  color: greenyellow;
+  font-weight: bold;
+}

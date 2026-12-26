@@ -1,35 +1,39 @@
 {
   "manifest_version": 3,
-
-  "name": "Chrome Extension TypeScript Starter",
-  "description": "Chrome Extension, TypeScript, Visual Studio Code",
-  "version": "1.0",
-
-  "options_ui": {
-    "page": "options.html"
-  },
-
+  "name": "Chess.com bughouse extension",
+  "version": "2.2.0",
+  "description": "Chess.com bughouse extension",
+  "permissions": ["storage"],
   "action": {
-    "default_icon": "icon.png",
     "default_popup": "popup.html"
   },
-
-  "content_scripts": [
-      {
-          "matches": ["<all_urls>"],
-          "js": ["js/vendor.js", "js/content_script.js"]
-      }
-  ],
-
-  "background": {
-    "service_worker": "js/background.js"
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "wojciechreza@gmail.com",
+      "strict_min_version": "58.0"
+    }
   },
-
-  "permissions": [
-    "storage"
-  ],
-
-  "host_permissions": [
-    "<all_urls>"
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.chess.com/play/*",
+        "https://*.chess.com/game/*",
+        "https://*.chess.com/variants/*"
+      ],
+      "css": [
+        "button-styles.css",
+        "appear-event.css",
+        "layout.css",
+        "bugbutton-icons.css",
+        "bughouse-chat.css"
+      ],
+      "js": ["js/content_script.js"]
+    },
+    {
+      "run_at": "document_start",
+      "world": "MAIN",
+      "matches": ["https://*.chess.com/play/*", "https://*.chess.com/game/*"],
+      "js": ["js/main_script.js"]
+    }
   ]
 }

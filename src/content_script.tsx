@@ -1,9 +1,29 @@
-chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
-  if (msg.color) {
-    console.log("Receive color = " + msg.color);
-    document.body.style.backgroundColor = msg.color;
-    sendResponse("Change color to " + msg.color);
-  } else {
-    sendResponse("Color message is none.");
-  }
-});
+import { autoAcceptChatService } from "./content/auto-accept-chat.service";
+import { autoReconnectService } from "./content/auto-reconnect.service";
+import { bughouseButtonsService } from "./content/bughouse-buttons.service";
+import { bughouseChatTriggerService } from "./content/bughouse-chat-trigger.service";
+import { chatListenerService } from "./content/chat-listener.service";
+import { customRatingRangeService } from "./content/custom-rating-range.service";
+import { dropKeysService } from "./content/dropkeys.service";
+import { gameStartService } from "./content/game-start.service";
+import { keyClicksService } from "./content/key-clicks.service";
+import { layoutService } from "./content/layout.service";
+import { partnerArrowsService } from "./content/partner-arrows.service";
+import { partnerRequestService } from "./content/partner-requests.service";
+import { seekButtonsService } from "./content/seek-buttons.service";
+import { dropKeysVariantsService } from "./content/dropkeys-variants.service";
+
+autoAcceptChatService.init();
+autoReconnectService.init();
+bughouseButtonsService.init();
+bughouseChatTriggerService.init();
+chatListenerService.init();
+customRatingRangeService.init();
+dropKeysService.init();
+dropKeysVariantsService.init();
+gameStartService.init();
+keyClicksService.init();
+layoutService.init();
+partnerArrowsService.init();
+partnerRequestService.init();
+seekButtonsService.init();

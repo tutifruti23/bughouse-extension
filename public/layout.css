@@ -1,0 +1,35 @@
+.mark-yes-wp .piece.wp,
+.mark-yes-wn .piece.wn,
+.mark-yes-wb .piece.wb,
+.mark-yes-wr .piece.wr,
+.mark-yes-wq .piece.wq,
+.mark-yes-bp .piece.bp,
+.mark-yes-bn .piece.bn,
+.mark-yes-bb .piece.bb,
+.mark-yes-br .piece.br,
+.mark-yes-bq .piece.bq {
+  outline: 3px dashed green;
+  outline-offset: -3px;
+}
+
+.mark-no-wp .piece.wp,
+.mark-no-wn .piece.wn,
+.mark-no-wb .piece.wb,
+.mark-no-wr .piece.wr,
+.mark-no-wq .piece.wq,
+.mark-no-bp .piece.bp,
+.mark-no-bn .piece.bn,
+.mark-no-bb .piece.bb,
+.mark-no-br .piece.br,
+.mark-no-bq .piece.bq {
+  outline: 3px dashed red;
+  outline-offset: -3px;
+}
+
+.arrows-handler-info {
+  color: white;
+}
+
+.bug-board-top-margin #board-layout-main {
+  margin-top: var(--bugBoardTopMargin, 0px);
+}

@@ -1,0 +1,195 @@
+@keyframes arrowAppearEvent {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+#bughouse-chessboard .arrows .arrow {
+  animation-duration: 0.00001s;
+  animation-name: arrowAppearEvent;
+}
+
+@keyframes squareMarkAppearEvent {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+#bughouse-chessboard .highlight {
+  animation-duration: 0.00001s;
+  animation-name: squareMarkAppearEvent;
+}
+
+@keyframes seekSectionAppearEvent {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.new-game-component {
+  animation-duration: 0.00001s;
+  animation-name: seekSectionAppearEvent;
+}
+
+@keyframes ratingRangAppearEvent {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.rating-range-select-component {
+  animation-duration: 0.00001s;
+  animation-name: ratingRangAppearEvent;
+}
+
+@keyframes autoAcceptChatEvent {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.chat-request-buttons {
+  animation-duration: 0.00001s;
+  animation-name: autoAcceptChatEvent;
+}
+
+@keyframes soundOffAppearEvent {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.bughouse-emoticons-sound.sound-on {
+  animation-duration: 0.00001s;
+  animation-name: soundOffAppearEvent;
+}
+
+@keyframes chatMessageAppear {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.chat-message-component {
+  animation-duration: 0.00001s;
+  animation-name: chatMessageAppear;
+}
+
+.game-start-message-component {
+  animation-duration: 0.00001s;
+  animation-name: gameStartAppear;
+}
+
+@keyframes gameStartAppear {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+#widget-alert-flash .alerts-message {
+  animation-duration: 0.00001s;
+  animation-name: alertAppear;
+}
+
+@keyframes alertAppear {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.container-four-board-container {
+  animation-duration: 0.00001s;
+  animation-name: variantsBoardAppear;
+}
+
+@keyframes variantsBoardAppear {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* @keyframes boardAppear {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.board-layout-chessboard {
+  animation-duration: 0.00001s;
+  animation-name: boardAppear;
+} */
+
+@keyframes partnerBoardAppear {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.bughouse-chessboard-board {
+  animation-duration: 0.00001s;
+  animation-name: partnerBoardAppear;
+}
+
+@keyframes bughouseChatAppear {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.chat-window-component[data-platform-chat-id="737009"] {
+  animation-duration: 0.00001s;
+  animation-name: bughouseChatAppear;
+}
+
+@keyframes mainAppear {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+#board-layout-controls {
+  animation-duration: 0.00001s;
+  animation-name: mainAppear;
+}
