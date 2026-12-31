@@ -1,0 +1,88 @@
+#bughouseChangelog {
+  box-sizing: border-box;
+  width: 500px;
+  max-width: calc(100vw - 32px);
+  max-height: min(720px, calc(100vh - 32px));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: #262421;
+  color-scheme: dark;
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+#bughouseChangelog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#bughouseChangelog::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+#bughouseChangelog h2 {
+  margin: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid #454340;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+#bughouseChangelog .changelog__list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#bughouseChangelog section {
+  margin: 16px 0 24px;
+}
+
+#bughouseChangelog h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+#bughouseChangelog p {
+  margin: 4px 0 10px;
+  color: #c3c0bb;
+}
+
+#bughouseChangelog img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+#bughouseChangelog button {
+  margin: 12px 20px;
+  padding: 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #4f7d2c;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#bughouseChangelog button:hover {
+  background: #5d9334;
+}
+
+#bughouseChangelog button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

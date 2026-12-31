@@ -1,14 +1,15 @@
 import { helperService } from "../shared/helper.service";
 import { settingsService } from "../shared/settings.service";
 
+type RequestKind = "yes" | "no";
+
 class PartnerRequestService {
   usePartnerRequests = true;
   usePieceMarksOnBoard = true;
 
   classes = ["bq", "wq", "bn", "wn", "bb", "wb", "br", "wr", "wp", "bp"];
-  listenedPieces = [];
 
-  requestPiecesBoxId = "requestPiecesBox";
+  requestsBoxId = "partnerRequestsBox";
 
   flagsLoaded = false;
   gameStarted = false;
@@ -41,22 +42,19 @@ class PartnerRequestService {
       return;
     }
 
-    this.createPartnerRequestsBox();
+    if (this.usePartnerRequests) {
+      this.createPartnerRequestsBox();
+    }
+
     this.handleClearMarks();
   }
 
   handleClearMarks() {
-    const requestPiecesBox = document.getElementById(this.requestPiecesBoxId);
+    document
+      .querySelectorAll(`#${this.requestsBoxId} .request-piece`)
+      .forEach((requestPiece) => requestPiece.remove());
 
-    if (requestPiecesBox) {
-      requestPiecesBox.innerHTML = "";
-    }
-
-    if (!this.usePieceMarksOnBoard) {
-      return;
-    }
-
-    const board = document.querySelector("#board-layout-chessboard");
+    const board = this.getBoard();
 
     if (!board) {
       return;
@@ -73,54 +71,29 @@ class PartnerRequestService {
       return;
     }
 
-    const requestPiecesBox = document.getElementById(this.requestPiecesBoxId);
-
-    if (!requestPiecesBox) {
-      return;
-    }
-
-    const newElemClass = `bugbutton-${
-      piece.startsWith("no") ? "no" : "yes"
-    }-${piece.charAt(piece.length - 1)}`;
-
-    if (!requestPiecesBox.querySelector(`.${newElemClass}`)) {
-      const requestPiece = document.createElement("div");
-      requestPiece.classList.add(newElemClass);
-      requestPiece.classList.add("bugbutton");
-      requestPiece.classList.add("request-piece");
-
-      requestPiecesBox.appendChild(requestPiece);
-    }
-
-    if (!this.usePieceMarksOnBoard) {
-      return;
-    }
-
-    const board = document.querySelector("#board-layout-chessboard");
-
-    if (!board) {
-      return;
-    }
-
-    const actualColor = piece.startsWith("no")
-      ? helperService.getUserColor() == "white"
-        ? "w"
-        : "b"
-      : helperService.getUserColor() == "white"
-      ? "b"
-      : "w";
-
-    board.classList.add(
-      `mark-${
-        piece.startsWith("no") ? "no" : "yes"
-      }-${actualColor}${piece.charAt(piece.length - 1)}`
+    const kind = piece.startsWith("no") ? "no" : "yes";
+    const pieceType = piece.charAt(piece.length - 1);
+    const row = document.querySelector(
+      `#${this.requestsBoxId} .partner-requests__row--${kind}`
     );
+
+    if (!row) {
+      return;
+    }
+
+    const markClass = `mark-${kind}-${this.getMarkedColor(kind)}${pieceType}`;
+
+    if (!row.querySelector(`.bugbutton-${pieceType}`)) {
+      row.appendChild(this.createRequestPiece(kind, pieceType, markClass));
+    }
+
+    if (this.usePieceMarksOnBoard) {
+      this.getBoard()?.classList.add(markClass);
+    }
   }
 
   createPartnerRequestsBox() {
-    const partnerRequestBox = document.getElementById("partnerRequestsBox");
-
-    if (partnerRequestBox) {
+    if (document.getElementById(this.requestsBoxId)) {
       return;
     }
 
@@ -131,18 +104,72 @@ class PartnerRequestService {
     }
 
     const box = document.createElement("div");
-    box.setAttribute("id", "partnerRequestsBox");
-
-    const info = document.createElement("div");
-    info.innerHTML = "Partner requests:";
-    box.appendChild(info);
-
-    const requestPiecesBox = document.createElement("div");
-    requestPiecesBox.setAttribute("id", this.requestPiecesBoxId);
-
-    box.appendChild(requestPiecesBox);
+    box.id = this.requestsBoxId;
+    box.append(
+      this.createHeader(),
+      this.createRow("yes", "Needs"),
+      this.createRow("no", "Don't lose")
+    );
 
     container.appendChild(box);
+  }
+
+  private createHeader() {
+    const title = document.createElement("span");
+    title.textContent = "Partner";
+
+    const clearButton = document.createElement("button");
+    clearButton.type = "button";
+    clearButton.className = "partner-requests__clear";
+    clearButton.textContent = "Clear";
+    clearButton.title = "Clear partner requests";
+    clearButton.addEventListener("click", () => this.handleClearMarks());
+
+    const header = document.createElement("div");
+    header.className = "partner-requests__header";
+    header.append(title, clearButton);
+
+    return header;
+  }
+
+  private createRow(kind: RequestKind, label: string) {
+    const row = document.createElement("div");
+    row.className = `partner-requests__row partner-requests__row--${kind}`;
+    row.dataset.label = label;
+
+    return row;
+  }
+
+  private createRequestPiece(
+    kind: RequestKind,
+    pieceType: string,
+    markClass: string
+  ) {
+    const requestPiece = document.createElement("button");
+    requestPiece.type = "button";
+    requestPiece.className = `request-piece bugbutton bugbutton-${kind} bugbutton-${pieceType}`;
+    requestPiece.title = "Remove";
+    requestPiece.setAttribute(
+      "aria-label",
+      `Remove ${kind === "yes" ? "+" : "-"}${pieceType.toUpperCase()}`
+    );
+    requestPiece.addEventListener("click", () => {
+      requestPiece.remove();
+      this.getBoard()?.classList.remove(markClass);
+    });
+
+    return requestPiece;
+  }
+
+  private getMarkedColor(kind: RequestKind) {
+    const isUserWhite = helperService.getUserColor() === "white";
+    const isOwnPiece = kind === "no";
+
+    return isUserWhite === isOwnPiece ? "w" : "b";
+  }
+
+  private getBoard() {
+    return document.querySelector("#board-layout-chessboard");
   }
 }
 

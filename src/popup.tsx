@@ -1,247 +1,237 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ChromeStorage, ChromeStorageKeys } from "./shared/storage.interface";
+import {
+  EXTRA_PHRASE_BUTTONS,
+  PHRASE_BUTTONS,
+  PhraseButton,
+} from "./shared/phrase-buttons";
+import { ButtonsLayout, ChromeStorage } from "./shared/storage.interface";
 import { settingsService } from "./shared/settings.service";
 
+const DEFAULT_SETTINGS = {
+  sitKey: "1",
+  goKey: "2",
+  clearMarksKey: "3",
+  pawnKey: "a",
+  knightKey: "s",
+  bishopKey: "d",
+  rookKey: "f",
+  queenKey: "g",
+  hideButtons: false,
+  hidePartnerRequests: false,
+  hidePartnerMarksOnBoard: false,
+  hidePartnerSuggestions: false,
+  hideOpponentInfo: false,
+  hideBughouseChat: false,
+  boardTopMargin: 0,
+  buttonsLayout: ButtonsLayout.compact,
+  hiddenPhrases: [] as string[],
+  extraPhrases: [] as string[],
+};
+
+type Settings = typeof DEFAULT_SETTINGS;
+
+const ACTION_KEYS = [
+  { setting: "sitKey", label: "Sit" },
+  { setting: "goKey", label: "Go" },
+  { setting: "clearMarksKey", label: "Clear partner requests" },
+] as const;
+
+const DROP_KEYS = [
+  { setting: "pawnKey", label: "Pawn", piece: "p" },
+  { setting: "knightKey", label: "Knight", piece: "n" },
+  { setting: "bishopKey", label: "Bishop", piece: "b" },
+  { setting: "rookKey", label: "Rook", piece: "r" },
+  { setting: "queenKey", label: "Queen", piece: "q" },
+] as const;
+
+const VISIBILITY_TOGGLES = [
+  { setting: "hideButtons", label: "Buttons below board" },
+  { setting: "hidePartnerRequests", label: "Partner requests" },
+  { setting: "hidePartnerMarksOnBoard", label: "Partner requests on board" },
+  { setting: "hidePartnerSuggestions", label: "Partner suggestions" },
+  { setting: "hideOpponentInfo", label: "Opponents info" },
+  { setting: "hideBughouseChat", label: "Bughouse chat" },
+] as const;
+
+const LAYOUT_OPTIONS = [
+  { value: ButtonsLayout.compact, label: "Compact" },
+  { value: ButtonsLayout.large, label: "Large" },
+];
+
 const Popup = () => {
-  const [sitKey, setSitKey] = useState("");
-  const [goKey, setGoKey] = useState("");
-  const [clearMarksKey, setClearMarksKey] = useState("");
-
-  const [pawnKey, setPawnKey] = useState("");
-  const [knightKey, setKnightKey] = useState("");
-  const [bishopKey, setBishopKey] = useState("");
-  const [rookKey, setRookKey] = useState("");
-  const [queenKey, setQueenKey] = useState("");
-
-  const [hideButtons, setHideButtons] = useState(false);
-  const [hideLeftButtons, setHideLeftButtons] = useState(false);
-  const [hidePartnerRequests, setHidePartnerRequests] = useState(false);
-  const [hidePartnerMarksOnBoard, setHidePartnerRequestsOnBoard] =
-    useState(false);
-  const [hideBughouseChat, setHideBughouseChat] = useState(false);
-  const [hideOpponentInfo, setHideOpponentInfo] = useState(false);
-
-  const [boardTopMargin, setTopBoardMargin] = useState(0);
-
-  const onSave = () => {
-    settingsService.setFeaturesFlags({
-      sitKey,
-      goKey,
-      clearMarksKey,
-      knightKey,
-      bishopKey,
-      rookKey,
-      queenKey,
-      pawnKey,
-      hideButtons,
-      hideLeftButtons,
-      hideOpponentInfo,
-      hidePartnerRequests,
-      hidePartnerMarksOnBoard,
-      hideBughouseChat,
-      boardTopMargin,
-    });
-    alert("Saved! Please reload page");
-  };
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [isSaved, setIsSaved] = useState(false);
 
   useEffect(() => {
     settingsService.getFeaturesFlags(
-      [
-        ChromeStorage.sitKey,
-        ChromeStorage.goKey,
-        ChromeStorage.clearMarksKey,
-        ChromeStorage.pawnKey,
-        ChromeStorage.knightKey,
-        ChromeStorage.bishopKey,
-        ChromeStorage.rookKey,
-        ChromeStorage.queenKey,
-        ChromeStorage.hidePartnerRequests,
-        ChromeStorage.hidePartnerMarksOnBoard,
-        ChromeStorage.hideButtons,
-        ChromeStorage.hideBughouseChat,
-        ChromeStorage.hideLeftButtons,
-        ChromeStorage.hideOpponentInfo,
-        ChromeStorage.boardTopMargin,
-      ],
-      function (result: { [key in ChromeStorageKeys]: any }) {
-        setSitKey(result.sitKey || "1");
-        setGoKey(result.goKey || "2");
-        setClearMarksKey(result.clearMarksKey || "3");
-        setPawnKey(result.pawnKey || "a");
-        setKnightKey(result.knightKey || "s");
-        setBishopKey(result.bishopKey || "d");
-        setRookKey(result.rookKey || "f");
-        setQueenKey(result.queenKey || "g");
-        setHideButtons(result.hideButtons ?? false);
-        setHideLeftButtons(result.hideLeftButtons ?? false);
-        setHidePartnerRequests(result.hidePartnerRequests ?? false);
-        setHidePartnerRequestsOnBoard(result.hidePartnerMarksOnBoard ?? true);
-        setHideBughouseChat(result.hideBughouseChat ?? false);
-        setHideOpponentInfo(result.hideOpponentInfo ?? false);
-        setTopBoardMargin(result.boardTopMargin ?? 0);
-      } as any
+      Object.values(ChromeStorage),
+      (storedSettings) => {
+        const definedSettings = Object.fromEntries(
+          Object.entries(storedSettings).filter(
+            ([, value]) => value !== "" && value !== null
+          )
+        );
+
+        setSettings({
+          ...DEFAULT_SETTINGS,
+          hidePartnerSuggestions: storedSettings.hidePartnerRequests ?? false,
+          ...definedSettings,
+        });
+      }
     );
   }, []);
 
+  const updateSettings = (changes: Partial<Settings>) => {
+    setSettings((current) => ({ ...current, ...changes }));
+    setIsSaved(false);
+  };
+
+  const togglePhrase = (
+    setting: "hiddenPhrases" | "extraPhrases",
+    action: string
+  ) => {
+    const phrases = settings[setting];
+
+    updateSettings({
+      [setting]: phrases.includes(action)
+        ? phrases.filter((phrase) => phrase !== action)
+        : [...phrases, action],
+    });
+  };
+
+  const renderPhrase = (
+    { action, label }: PhraseButton,
+    setting: "hiddenPhrases" | "extraPhrases"
+  ) => (
+    <label key={action}>
+      <input
+        type="checkbox"
+        checked={
+          settings[setting].includes(action) === (setting === "extraPhrases")
+        }
+        onChange={() => togglePhrase(setting, action)}
+      />
+      <span>{label ?? action}</span>
+    </label>
+  );
+
+  const onSave = (event: React.FormEvent) => {
+    event.preventDefault();
+    settingsService.setFeaturesFlags(settings);
+    setIsSaved(true);
+  };
+
+  const renderKeyInput = (
+    setting:
+      | (typeof ACTION_KEYS)[number]["setting"]
+      | (typeof DROP_KEYS)[number]["setting"]
+  ) => (
+    <input
+      className="key-input"
+      id={setting}
+      type="text"
+      maxLength={1}
+      autoComplete="off"
+      value={settings[setting]}
+      onFocus={(event) => event.target.select()}
+      onChange={(event) => updateSettings({ [setting]: event.target.value })}
+    />
+  );
+
   return (
-    <>
-      <h1>Settings</h1>
-      <div className="form-row">
-        <label htmlFor="sitInput">Sit:</label>
-        <input
-          value={sitKey}
-          onChange={(e) => setSitKey(e.target.value)}
-          type="text"
-          id="sitInput"
-          maxLength={1}
-        />
-      </div>
-      <div className="form-row">
-        <label htmlFor="goInput">Go:</label>
-        <input
-          value={goKey}
-          onChange={(e) => setGoKey(e.target.value)}
-          type="text"
-          id="goInput"
-          maxLength={1}
-        />
-      </div>
-      <div className="form-row">
-        <label htmlFor="clearMarksInput">Clear marks:</label>
-        <input
-          value={clearMarksKey}
-          onChange={(e) => setClearMarksKey(e.target.value)}
-          type="text"
-          id="clearMarksInput"
-          maxLength={1}
-        />
-      </div>
-      <h2>DropKeys</h2>
-      <div className="form-row">
-        <label htmlFor="pawnInput">Pawn:</label>
-        <input
-          value={pawnKey}
-          onChange={(e) => setPawnKey(e.target.value)}
-          type="text"
-          id="pawnInput"
-          maxLength={1}
-        />
-      </div>
-      <div className="form-row">
-        <label htmlFor="knightInput">Knight:</label>
-        <input
-          value={knightKey}
-          onChange={(e) => setKnightKey(e.target.value)}
-          type="text"
-          id="knightInput"
-          maxLength={1}
-        />
-      </div>
-      <div className="form-row">
-        <label htmlFor="bishopInput">Bishop:</label>
-        <input
-          value={bishopKey}
-          onChange={(e) => setBishopKey(e.target.value)}
-          type="text"
-          id="bishopInput"
-          maxLength={1}
-        />
-      </div>
-      <div className="form-row">
-        <label>Rook:</label>
-        <input
-          value={rookKey}
-          onChange={(e) => setRookKey(e.target.value)}
-          type="text"
-          id="rookInput"
-          maxLength={1}
-        />
-      </div>
-      <div className="form-row">
-        <label htmlFor="queenInput">Queen:</label>
-        <input
-          value={queenKey}
-          onChange={(e) => setQueenKey(e.target.value)}
-          type="text"
-          id="queenInput"
-          maxLength={1}
-        />
+    <form onSubmit={onSave}>
+      <section>
+        <h2>Button layout</h2>
+        <div className="segmented" role="radiogroup" aria-label="Button layout">
+          {LAYOUT_OPTIONS.map(({ value, label }) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name="buttonsLayout"
+                checked={settings.buttonsLayout === value}
+                onChange={() => updateSettings({ buttonsLayout: value })}
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h2>Message buttons</h2>
+        <div className="phrases">
+          {PHRASE_BUTTONS.map((phrase) =>
+            renderPhrase(phrase, "hiddenPhrases")
+          )}
+          {EXTRA_PHRASE_BUTTONS.map((phrase) =>
+            renderPhrase(phrase, "extraPhrases")
+          )}
+        </div>
+      </section>
+
+      <div className="columns">
+        <section>
+          <h2>Show</h2>
+          {VISIBILITY_TOGGLES.map(({ setting, label }) => (
+            <label className="row" key={setting}>
+              {label}
+              <input
+                className="switch"
+                type="checkbox"
+                role="switch"
+                checked={!settings[setting]}
+                onChange={(event) =>
+                  updateSettings({ [setting]: !event.target.checked })
+                }
+              />
+            </label>
+          ))}
+          <label className="row">
+            Board top margin (px)
+            <input
+              className="number-input"
+              type="number"
+              min="0"
+              max="1000"
+              value={settings.boardTopMargin}
+              onChange={(event) =>
+                updateSettings({ boardTopMargin: Number(event.target.value) })
+              }
+            />
+          </label>
+        </section>
+
+        <section>
+          <h2>Keys</h2>
+          {ACTION_KEYS.map(({ setting, label }) => (
+            <label className="row" key={setting}>
+              {label}
+              {renderKeyInput(setting)}
+            </label>
+          ))}
+          <div className="drop-keys">
+            {DROP_KEYS.map(({ setting, label, piece }) => (
+              <label key={setting} title={`Drop ${label.toLowerCase()}`}>
+                <span
+                  className={`drop-key-piece bugbutton bugbutton-${piece}`}
+                  role="img"
+                  aria-label={`Drop ${label.toLowerCase()}`}
+                />
+                {renderKeyInput(setting)}
+              </label>
+            ))}
+          </div>
+        </section>
       </div>
 
-      <div>
-        <input
-          checked={hideButtons}
-          onChange={(e) => setHideButtons(e.target.checked)}
-          type="checkbox"
-          id="hideButtonsCheckbox"
-        />
-        <label htmlFor="hideButtonsCheckbox">Hide buttons</label>
-      </div>
-      <div>
-        <input
-          checked={hideLeftButtons}
-          onChange={(e) => setHideLeftButtons(e.target.checked)}
-          type="checkbox"
-          id="hideLeftButtonsCheckbox"
-        />
-        <label htmlFor="hideLeftButtonsCheckbox">Hide left buttons</label>
-      </div>
-      <div>
-        <input
-          checked={hidePartnerRequests}
-          onChange={(e) => setHidePartnerRequests(e.target.checked)}
-          type="checkbox"
-          id="hidePartnerRequestsCheckbox"
-        />
-        <label htmlFor="hidePartnerRequestsCheckbox">
-          Hide partner requests
-        </label>
-      </div>
-      <div>
-        <input
-          checked={hidePartnerMarksOnBoard}
-          onChange={(e) => setHidePartnerRequestsOnBoard(e.target.checked)}
-          type="checkbox"
-          id="hidePartnerRequestsOnBoardCheckbox"
-        />
-        <label htmlFor="hidePartnerRequestsOnBoardCheckbox">
-          Hide partner requests on board
-        </label>
-      </div>
-      <div>
-        <input
-          checked={hideOpponentInfo}
-          onChange={(e) => setHideOpponentInfo(e.target.checked)}
-          type="checkbox"
-          id="hideOpponentInfoCheckbox"
-        />
-        <label htmlFor="showOpponentInfoCheckbox">Hide opponents info</label>
-      </div>
-      <div>
-        <input
-          checked={hideBughouseChat}
-          onChange={(e) => setHideBughouseChat(e.target.checked)}
-          type="checkbox"
-          id="hideBughouseChatCheckbox"
-        />
-        <label htmlFor="hideBughouseChatCheckbox">Hide bughouse chat</label>
-      </div>
-
-      <div>
-        <label htmlFor="boardTopMargin">Board top margin:</label>
-        <input
-          value={boardTopMargin}
-          onChange={(e) => setTopBoardMargin(parseInt(e.target.value))}
-          type="number"
-          id="boardTopMargin"
-          min="0"
-          max="1000"
-        />
-      </div>
-
-      <button onClick={onSave}>Save</button>
-    </>
+      <footer>
+        <button type="submit">Save</button>
+        <span role="status">
+          {isSaved && "Saved. Reload chess.com to apply."}
+        </span>
+      </footer>
+    </form>
   );
 };
 

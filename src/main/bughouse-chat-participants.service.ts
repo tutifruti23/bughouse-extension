@@ -93,9 +93,9 @@ class BughouseChatParticipantsService {
 
     const popover = document.createElement("a");
     popover.classList.add("bughouse-chat__popover");
-    popover.innerHTML = userInfo.username;
+    popover.textContent = userInfo.username;
     popover.addEventListener("click", () => {
-      popoverContent.style.display = "initial";
+      popoverContent.style.display = "flex";
     });
 
     box.appendChild(popover);

@@ -4,4 +4,4 @@ dist/
 tmp/
 .DS_Store
 .playwright/
-dist.zip
+*.zip

@@ -1,6 +1,6 @@
 import { audioService } from "../shared/audio.service";
-import { partnerArrowsService } from "./partner-arrows.service";
 import { partnerRequestService } from "./partner-requests.service";
+import { partnerSuggestionService } from "./partner-suggestion.service";
 
 class ChatListenerService {
   lastChatMessageId: string | null = null;
@@ -128,7 +128,7 @@ class ChatListenerService {
     }
 
     if (message.startsWith("[") && message.endsWith("]")) {
-      partnerArrowsService.handleBughouseCommand(message);
+      partnerSuggestionService.handleMessage(message);
       return;
     }
 

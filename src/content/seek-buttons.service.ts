@@ -36,9 +36,10 @@ class SeekButtonsService {
   }
 
   private createSingleButton(minutes: number) {
-    const button = document.createElement("div");
+    const button = document.createElement("button");
+    button.type = "button";
     button.id = `seekButton${minutes}`;
-    button.textContent = `Seek bug ${minutes} 0`;
+    button.textContent = `Bughouse ${minutes} min`;
 
     button.addEventListener("click", () => this.seek(minutes));
 
@@ -96,7 +97,8 @@ class SeekButtonsService {
     bughouseOption?.click();
 
     await helperService.waitFor(
-      () => this.getVariantDropdown(panel)?.textContent?.trim() === BUGHOUSE_LABEL
+      () =>
+        this.getVariantDropdown(panel)?.textContent?.trim() === BUGHOUSE_LABEL
     );
   }
 
@@ -145,7 +147,9 @@ class SeekButtonsService {
 
   private startGame(panel: Element) {
     panel
-      .querySelector<HTMLButtonElement>(":scope > button.cc-button-primary")
+      .querySelector<HTMLButtonElement>(
+        ':scope > button[data-variant="primary"]'
+      )
       ?.click();
   }
 
@@ -162,7 +166,8 @@ class SeekButtonsService {
       panel.querySelectorAll(".custom-game-field-component")
     ).find(
       (field) =>
-        field.querySelectorAll("button.cc-dropdown-button-component").length >= 2
+        field.querySelectorAll("button.cc-dropdown-button-component").length >=
+        2
     );
 
     return Array.from(
@@ -174,7 +179,9 @@ class SeekButtonsService {
 
   private findVariantOption(panel: Element, label: string) {
     return Array.from(
-      panel.querySelectorAll<HTMLButtonElement>(".selector-button-option-button")
+      panel.querySelectorAll<HTMLButtonElement>(
+        ".selector-button-option-button"
+      )
     ).find(
       (option) =>
         option

@@ -3,6 +3,7 @@ import { bughouseChatParticipantsService } from "./bughouse-chat-participants.se
 import { GameInfo } from "./game-info.interface";
 
 const CHAT_WIDTH_KEY = "bughouse-chat-width";
+const CHAT_LOAD_DELAY = 2000;
 
 interface ChatMessage {
   authorId: string;
@@ -14,6 +15,7 @@ class BughouseChatService {
   private ChatId = "bughouseChat";
   private bughouseChatMyId = "";
   private showBughouseChat = false;
+  private isChatRequested = false;
   private bughouseCurrentlyPlaying: string[] = [];
 
   private chatSocket?: WebSocket;
@@ -23,6 +25,7 @@ class BughouseChatService {
       "loadBughouseChat",
       () => {
         this.showBughouseChat = true;
+        this.loadRequestedChat();
       },
       false
     );
@@ -50,6 +53,7 @@ class BughouseChatService {
       return;
     }
     this.chatSocket = socket;
+    setTimeout(() => this.loadRequestedChat(), CHAT_LOAD_DELAY);
   }
 
   handleGameInfo(game: GameInfo) {
@@ -95,7 +99,17 @@ class BughouseChatService {
     }
   }
 
+  private loadRequestedChat() {
+    if (!this.isChatRequested) {
+      return;
+    }
+
+    this.loadExtensionChat();
+  }
+
   loadExtensionChat() {
+    this.isChatRequested = true;
+
     if (!this.showBughouseChat || !this.chatSocket) {
       return;
     }
@@ -138,55 +152,59 @@ class BughouseChatService {
     const box = document.createElement("div");
     box.classList.add("bughouse-chat__tabs");
 
-    const tab1 = document.createElement("div");
-    tab1.classList.add("bughouse-chat__tab");
-    tab1.classList.add("bughouse-chat__chat");
-    tab1.classList.add("active");
-    tab1.innerHTML = "Chat";
+    const chatTab = this.createChatTab("Chat", "bughouse-chat__chat");
+    chatTab.classList.add("active");
 
-    const tab2 = document.createElement("div");
-    tab2.classList.add("bughouse-chat__tab");
-    tab2.classList.add("bughouse-chat__online");
-    tab2.innerHTML = "Online";
+    const onlineTab = this.createChatTab("Online", "bughouse-chat__online");
 
-    tab1.addEventListener("click", () => {
-      tab2.classList.remove("active");
-      tab1.classList.add("active");
-
-      const participants = document.getElementById(
-        bughouseChatParticipantsService.particpantsBoxId
-      );
-
-      if (!participants) {
-        return;
-      }
-
-      participants.style.zIndex = "-1";
+    chatTab.addEventListener("click", () => {
+      this.toggleOnlineTab(chatTab, onlineTab, false);
+      this.scrollChatToBottom();
     });
 
-    tab2.addEventListener("click", () => {
-      tab1.classList.remove("active");
-      tab2.classList.add("active");
-
-      const participants = document.getElementById(
-        bughouseChatParticipantsService.particpantsBoxId
-      );
-
-      if (!participants) {
-        return;
-      }
-
-      participants.style.zIndex = "1";
+    onlineTab.addEventListener("click", () => {
+      this.toggleOnlineTab(chatTab, onlineTab, true);
       bughouseChatParticipantsService.updateParticipants();
     });
 
-    box.appendChild(tab1);
-    box.appendChild(tab2);
+    box.append(chatTab, onlineTab);
 
     return box;
   }
 
+  private createChatTab(label: string, className: string) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.classList.add("bughouse-chat__tab", className);
+    tab.textContent = label;
+
+    return tab;
+  }
+
+  private toggleOnlineTab(
+    chatTab: HTMLElement,
+    onlineTab: HTMLElement,
+    isOnlineActive: boolean
+  ) {
+    chatTab.classList.toggle("active", !isOnlineActive);
+    onlineTab.classList.toggle("active", isOnlineActive);
+    document
+      .getElementById(this.ChatId)
+      ?.classList.toggle("bughouse-chat--online", isOnlineActive);
+  }
+
+  private scrollChatToBottom() {
+    const chatContainer = document.getElementById("bughouseChatContainer");
+
+    if (!chatContainer) {
+      return;
+    }
+
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+  }
+
   hideExtensionChat() {
+    this.isChatRequested = false;
     const element = document.getElementById(this.ChatId);
 
     if (!element) {
@@ -263,7 +281,6 @@ class BughouseChatService {
       "id",
       bughouseChatParticipantsService.particpantsBoxId
     );
-    participantsContainer.style.zIndex = "-1";
 
     container.appendChild(participantsContainer);
   }
@@ -332,14 +349,25 @@ class BughouseChatService {
     const box = document.createElement("div");
     box.classList.add("bughouse-chat-message");
 
-    const time = new Date(message.createdAt).toLocaleTimeString().slice(0, 5);
+    const nameBox = document.createElement("span");
+    nameBox.classList.add("bughouse-chat-message__author-name");
+    nameBox.textContent = author.username;
+
+    const createdAt = new Date(message.createdAt);
     const timeBox = document.createElement("span");
     timeBox.classList.add("bughouse-chat-message__author-time");
-    timeBox.innerHTML = `${time} `;
+    timeBox.textContent = createdAt.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    timeBox.title = createdAt.toLocaleString([], {
+      dateStyle: "full",
+      timeStyle: "short",
+    });
 
     const authorBox = document.createElement("div");
     authorBox.classList.add("bughouse-chat-message__author");
-    authorBox.innerHTML = timeBox.outerHTML + author.username + ":";
+    authorBox.append(nameBox, timeBox);
 
     const contentBox = document.createElement("div");
     contentBox.classList.add("bughouse-chat-message__content");
@@ -350,7 +378,7 @@ class BughouseChatService {
 
     chatContainer.appendChild(box);
 
-    chatContainer.scrollTop = chatContainer.scrollHeight;
+    this.scrollChatToBottom();
   }
 
   sendBughouseChatMessage(event: Event) {
@@ -393,7 +421,7 @@ class BughouseChatService {
     if (event.animationName === "mainAppear") {
       setTimeout(() => {
         this.loadExtensionChat();
-      }, 2000);
+      }, CHAT_LOAD_DELAY);
 
       return;
     }

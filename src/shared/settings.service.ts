@@ -12,7 +12,7 @@ class SettingsService {
     });
   }
 
-  setFeaturesFlags(features: { [key in ChromeStorageKeys]: any }) {
+  setFeaturesFlags(features: { [key in ChromeStorageKeys]?: any }) {
     chrome.storage.sync.set(features);
   }
 }

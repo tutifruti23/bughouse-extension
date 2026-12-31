@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Chess.com bughouse extension",
-  "version": "2.2.0",
+  "version": "2.3.1",
   "description": "Chess.com bughouse extension",
   "permissions": ["storage"],
   "action": {
@@ -25,7 +25,9 @@
         "appear-event.css",
         "layout.css",
         "bugbutton-icons.css",
-        "bughouse-chat.css"
+        "bughouse-chat.css",
+        "partner-board.css",
+        "changelog.css"
       ],
       "js": ["js/content_script.js"]
     },
@@ -34,6 +36,12 @@
       "world": "MAIN",
       "matches": ["https://*.chess.com/play/*", "https://*.chess.com/game/*"],
       "js": ["js/main_script.js"]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["changelog/*.png"],
+      "matches": ["https://*.chess.com/*"]
     }
   ]
 }

@@ -1,9 +1,7 @@
 import { chatService } from "./chat.service";
-import { partnerRequestService } from "./partner-requests.service";
 
 export type BughouseMessageActionType =
   | "ok now (Xrequests)"
-  | "X own"
   | "sit(1)"
   | "sit"
   | "go(2)"
@@ -27,9 +25,6 @@ class BughouseMessageService {
     switch (action) {
       case "ok now (Xrequests)":
         chatService.sendChatMessage("ok now");
-        break;
-      case "X own":
-        partnerRequestService.handleClearMarks();
         break;
       case "sit(1)":
       case "sit":

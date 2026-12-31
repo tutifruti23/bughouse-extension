@@ -1,3 +1,4 @@
+import { helperService } from "../shared/helper.service";
 import { settingsService } from "../shared/settings.service";
 import { bughouseMessageService } from "./bughouse-message.service";
 import { partnerRequestService } from "./partner-requests.service";
@@ -12,6 +13,10 @@ class KeyClicksService {
         const clearMarksKey = result.clearMarksKey ?? "3";
 
         window.addEventListener("keydown", (event) => {
+          if (helperService.isTyping()) {
+            return;
+          }
+
           switch (event.key) {
             case sitKey:
               bughouseMessageService.makeAction("sit");

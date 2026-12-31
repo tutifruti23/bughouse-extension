@@ -1,13 +1,46 @@
+import { EXTRA_PHRASE_BUTTONS, PHRASE_BUTTONS } from "../shared/phrase-buttons";
 import { settingsService } from "../shared/settings.service";
+import { ButtonsLayout } from "../shared/storage.interface";
 import { bughouseMessageService } from "./bughouse-message.service";
+
+interface BughouseButton {
+  action: string;
+  label?: string;
+  className?: string;
+}
+
+const PIECES = ["q", "n", "r", "b", "p"];
+
+const createPieceButtons = (
+  sign: string,
+  modifier: string
+): BughouseButton[] => [
+  { action: sign, className: `bugbutton ${modifier}` },
+  ...PIECES.map((piece) => ({
+    action: `${sign}${piece.toUpperCase()}`,
+    label: "",
+    className: `bugbutton ${modifier} bugbutton-${piece}`,
+  })),
+];
+
+const TURN_BUTTONS: BughouseButton[] = [
+  { action: "sit(1)", label: "Sit", className: "bugbutton-sit" },
+  { action: "go(2)", label: "Go", className: "bugbutton-go" },
+];
+
+const PIECE_BUTTONS: BughouseButton[] = [
+  ...createPieceButtons("+", "bugbutton-yes"),
+  ...createPieceButtons("-", "bugbutton-no"),
+];
 
 class BughouseButtonsService {
   private containerBoxId = "board-layout-main";
   private buttonsBoxId = "bughouse-buttons-box";
-  private leftButtonsBoxId = "bughouse-buttons-left-box";
 
   private hideButtons = false;
-  private hideLeftButtons = false;
+  private buttonsLayout = ButtonsLayout.compact;
+  private hiddenPhrases: string[] = [];
+  private extraPhrases: string[] = [];
   private flagsLoaded = false;
   private gameStarted = false;
 
@@ -41,10 +74,12 @@ class BughouseButtonsService {
     );
 
     settingsService.getFeaturesFlags(
-      ["hideButtons", "hideLeftButtons"],
+      ["hideButtons", "buttonsLayout", "hiddenPhrases", "extraPhrases"],
       (result) => {
         this.hideButtons = result.hideButtons ?? false;
-        this.hideLeftButtons = result.hideLeftButtons ?? false;
+        this.buttonsLayout = result.buttonsLayout ?? ButtonsLayout.compact;
+        this.hiddenPhrases = result.hiddenPhrases ?? [];
+        this.extraPhrases = result.extraPhrases ?? [];
         this.flagsLoaded = true;
 
         this.applyBughouseButtons();
@@ -62,12 +97,6 @@ class BughouseButtonsService {
     if (!this.hideButtons && !buttonsBox) {
       this.createBughouseButtons();
     }
-
-    const leftButtonsBox = document.getElementById(this.leftButtonsBoxId);
-
-    if (!this.hideLeftButtons && !leftButtonsBox) {
-      this.createBughouseLeftButtons();
-    }
   }
 
   createBughouseButtons() {
@@ -77,125 +106,61 @@ class BughouseButtonsService {
       return;
     }
 
-    const buttonNames = [
-      "sit(1)",
-      "+",
-      "+Q",
-      "+N",
-      "+R",
-      "+B",
-      "+P",
-      "ok now (Xrequests)",
-      "Coming",
-      "Yes",
-      "go(2)",
-      "-",
-      "-Q",
-      "-N",
-      "-R",
-      "-B",
-      "-P",
-      "X own",
-      "Hard",
-      "No",
-      "I sit",
-      "Fast",
-      "Diags",
-      "No diags",
-      "Heavy",
-      "No heavy",
-      "Mates him",
-      "Mates me",
-      "Maybe",
-      "OK",
-    ];
-
     const box = document.createElement("div");
-    box.classList.add("bughouse-box");
-    box.classList.add("bughouse-bottom-box");
+    box.classList.add(
+      "bughouse-box",
+      "bughouse-bottom-box",
+      `bughouse-bottom-box--${this.buttonsLayout}`
+    );
     box.setAttribute("id", this.buttonsBoxId);
 
-    for (const buttonName of buttonNames) {
-      const button = document.createElement("button");
-      button.innerHTML = buttonName;
+    box.append(
+      this.createZone("turn", TURN_BUTTONS),
+      this.createZone("pieces", PIECE_BUTTONS)
+    );
 
-      if (buttonName.length > 1) {
-        if (buttonName.startsWith("+")) {
-          button.classList.add("bugbutton");
-          button.classList.add(
-            `bugbutton-yes-${buttonName.charAt(1).toLowerCase()}`
-          );
-        }
+    const visiblePhrases = PHRASE_BUTTONS.filter(
+      ({ action }) => !this.hiddenPhrases.includes(action)
+    );
 
-        if (buttonName.startsWith("-")) {
-          button.classList.add("bugbutton");
-          button.classList.add(
-            `bugbutton-no-${buttonName.charAt(1).toLowerCase()}`
-          );
-        }
-      }
+    if (visiblePhrases.length) {
+      box.append(this.createZone("phrases", visiblePhrases));
+    }
 
-      button.addEventListener("click", () => {
-        bughouseMessageService.makeAction(buttonName);
-      });
+    const visibleExtraPhrases = EXTRA_PHRASE_BUTTONS.filter(({ action }) =>
+      this.extraPhrases.includes(action)
+    );
 
-      box.appendChild(button);
+    if (visibleExtraPhrases.length) {
+      box.append(this.createZone("extra", visibleExtraPhrases));
     }
 
     container.appendChild(box);
   }
 
-  createBughouseLeftButtons() {
-    const container = document.querySelector("#board-layout-pieces");
+  private createZone(name: string, buttons: BughouseButton[]) {
+    const zone = document.createElement("div");
+    zone.classList.add("bughouse-zone", `bughouse-zone--${name}`);
+    zone.append(...buttons.map((button) => this.createButton(button)));
 
-    if (!container) {
-      return;
+    return zone;
+  }
+
+  private createButton({ action, label, className }: BughouseButton) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className ?? "";
+    button.textContent = label ?? action;
+
+    if (label === "") {
+      button.setAttribute("aria-label", action);
     }
 
-    const buttonNames = [
-      "Cake",
-      "NICE",
-      "BRB",
-      "Sorry",
-      "GREAT",
-      "My Bad",
-      "STRONG",
-      "SO BAD",
-    ];
+    button.addEventListener("click", () => {
+      bughouseMessageService.makeAction(action);
+    });
 
-    const box = document.createElement("div");
-    box.classList.add("bughouse-left-box");
-    box.classList.add("bughouse-box");
-    box.setAttribute("id", this.leftButtonsBoxId);
-
-    for (const buttonName of buttonNames) {
-      const button = document.createElement("button");
-      button.innerHTML = buttonName;
-
-      if (buttonName.length > 1) {
-        if (buttonName.startsWith("+")) {
-          button.classList.add("bugbutton");
-          button.classList.add(
-            `bugbutton-yes-${buttonName.charAt(1).toLowerCase()}`
-          );
-        }
-
-        if (buttonName.startsWith("-")) {
-          button.classList.add("bugbutton");
-          button.classList.add(
-            `bugbutton-no-${buttonName.charAt(1).toLowerCase()}`
-          );
-        }
-      }
-
-      button.addEventListener("click", () => {
-        bughouseMessageService.makeAction(buttonName);
-      });
-
-      box.appendChild(button);
-    }
-
-    container.appendChild(box);
+    return button;
   }
 }
 

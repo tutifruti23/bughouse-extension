@@ -1,5 +1,9 @@
+import { helperService } from "../shared/helper.service";
+
+const DRAFT_SYNC_DELAY = 50;
+
 class ChatService {
-  sendChatMessage(message: string) {
+  async sendChatMessage(message: string) {
     const selector = `.chat-input-component input`;
 
     const chatInput = document.querySelector(selector) as HTMLInputElement;
@@ -9,21 +13,16 @@ class ChatService {
       return;
     }
 
-    chatInput.focus();
-    chatInput.value = message;
-    chatInput.dispatchEvent(new Event("change"));
-    chatInput.dispatchEvent(new Event("input"));
+    chatInput.focus({ preventScroll: true });
+    this.setInputValue(chatInput, message);
+
+    // chess.com reads the draft from its parent component, which only updates on the next render.
+    await helperService.waitTick(DRAFT_SYNC_DELAY);
 
     this.triggerKeyoardActionOverElement("keyup", chatInput);
 
-    setTimeout(() => {
-      chatInput.value = "";
-      chatInput.blur();
-    }, 200);
-
-    setTimeout(() => {
-      chatInput.blur();
-    }, 1000);
+    this.setInputValue(chatInput, "");
+    chatInput.blur();
   }
 
   // @TODO add types
@@ -37,6 +36,11 @@ class ChatService {
     }
 
     action.click();
+  }
+
+  private setInputValue(chatInput: HTMLInputElement, value: string) {
+    chatInput.value = value;
+    chatInput.dispatchEvent(new Event("input"));
   }
 
   private triggerKeyoardActionOverElement(action: string, element: Element) {

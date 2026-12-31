@@ -1,198 +1,176 @@
+import {
+  ClockTracker,
+  formatDifference,
+  parseClockText,
+  VisibleClock,
+} from "./clock-tracker";
 import { GameInfo } from "./game-info.interface";
 
+interface ClockSeat {
+  nameSelector: string;
+  clockSelector: string;
+  lagSelector: string;
+  name: string;
+}
+
+const REFRESH_INTERVAL = 100;
+
+const createMainSeat = (position: string): ClockSeat => ({
+  nameSelector: `.board-layout-${position} .cc-user-username-component`,
+  clockSelector: `.board-layout-${position} .clock-component`,
+  lagSelector: `.board-layout-${position} .cc-user-block-component`,
+  name: "",
+});
+
+const createPartnerSeat = (position: string): ClockSeat => ({
+  nameSelector: `.bughouse-player-${position} .user-username-component`,
+  clockSelector: `.bughouse-player-${position} .clock-component`,
+  lagSelector: `.bughouse-player-${position} .user-tagline-compact-row`,
+  name: "",
+});
+
 class ClockDifferenceService {
-  private topUser = { name: "", time: 0, lag: 0 };
-  private bottomUser = { name: "", time: 0, lag: 0 };
-  private topPartnerUser = { name: "", time: 0, lag: 0 };
-  private bottomPartnerUser = { name: "", time: 0, lag: 0 };
+  private tracker = new ClockTracker();
+  private refreshInterval?: number;
+
+  private seats = {
+    top: createMainSeat("top"),
+    bottom: createMainSeat("bottom"),
+    partnerTop: createPartnerSeat("top"),
+    partnerBottom: createPartnerSeat("bottom"),
+  };
 
   init() {
-    document.addEventListener(
-      "animationstart",
-      (event: AnimationEvent) => {
-        if (event?.animationName !== "partnerBoardAppear") {
-          return;
-        }
-        this.prepareUserNames();
-      },
-      false
-    );
+    document.addEventListener("animationstart", (event: AnimationEvent) => {
+      if (event.animationName === "partnerBoardAppear") {
+        this.startRefreshing();
+      }
+    });
   }
 
   handleGameInfo(game: GameInfo) {
-    const firstUser = game.players[0];
-    const secondUser = game.players[1];
-
     if (game.status === "starting") {
-      this.prepareUserNames();
+      this.forgetPartnerNames();
     }
 
-    [
-      this.topUser,
-      this.bottomUser,
-      this.topPartnerUser,
-      this.bottomPartnerUser,
-    ].forEach((user) => {
-      if (user.name === firstUser.uid) {
-        user.time = game.clocks[0];
-        user.lag = firstUser.lagms;
-      }
-
-      if (user.name === secondUser.uid) {
-        user.time = game.clocks[1];
-        user.lag = secondUser.lagms;
-      }
-    });
-
-    this.calculateTimeDifference();
+    this.tracker.update(game, performance.now());
   }
 
-  private prepareUserNames() {
-    this.topUser.time = 0;
-    this.topUser.name = document.querySelector(
-      ".board-layout-top .cc-user-username-component"
-    )!.innerHTML;
-
-    this.bottomUser.time = 0;
-    this.bottomUser.name = document.querySelector(
-      ".board-layout-bottom .cc-user-username-component"
-    )!.innerHTML;
-
-    this.topPartnerUser.time = 0;
-    this.topPartnerUser.name = document.querySelector(
-      ".bughouse-player-top .user-username-component"
-    )!.innerHTML;
-
-    this.bottomPartnerUser.time = 0;
-    this.bottomPartnerUser.name = document.querySelector(
-      ".bughouse-player-bottom .user-username-component"
-    )!.innerHTML;
+  private startRefreshing() {
+    this.refresh();
+    this.refreshInterval ??= window.setInterval(
+      () => this.refresh(),
+      REFRESH_INTERVAL
+    );
   }
 
-  private calculateTimeDifference() {
-    if (
-      this.topUser.time === 0 ||
-      this.bottomUser.time === 0 ||
-      this.topPartnerUser.time === 0 ||
-      this.bottomPartnerUser.time === 0
-    ) {
+  private forgetPartnerNames() {
+    this.seats.partnerTop.name = "";
+    this.seats.partnerBottom.name = "";
+  }
+
+  private refresh() {
+    const { top, bottom, partnerTop, partnerBottom } = this.seats;
+
+    this.refreshPair(bottom, partnerTop);
+    this.refreshPair(top, partnerBottom);
+  }
+
+  private refreshPair(mainSeat: ClockSeat, partnerSeat: ClockSeat) {
+    const mainTime = this.getSeatTime(mainSeat);
+    const partnerTime = this.getSeatTime(partnerSeat);
+    const difference =
+      mainTime === null || partnerTime === null ? null : mainTime - partnerTime;
+
+    this.renderDifference(mainSeat, difference);
+    this.renderDifference(partnerSeat, difference && -difference);
+    this.renderLag(mainSeat, difference !== null);
+    this.renderLag(partnerSeat, difference !== null);
+  }
+
+  private getSeatTime(seat: ClockSeat) {
+    seat.name =
+      document.querySelector(seat.nameSelector)?.textContent?.trim() ||
+      seat.name;
+
+    return this.tracker.getTime(
+      seat.name,
+      this.readVisibleClock(seat),
+      performance.now()
+    );
+  }
+
+  private readVisibleClock(seat: ClockSeat): VisibleClock | null {
+    const clock = document.querySelector(seat.clockSelector);
+
+    if (!clock) {
+      return null;
+    }
+
+    const text = clock.querySelector('[role="timer"]')?.textContent ?? "";
+    const { time, precision } = parseClockText(text) ?? {
+      time: null,
+      precision: 1,
+    };
+
+    return {
+      time,
+      precision,
+      isRunning: clock.classList.contains("clock-player-turn"),
+    };
+  }
+
+  private renderDifference(seat: ClockSeat, difference: number | null) {
+    const clock = document.querySelector(seat.clockSelector);
+    const currentBox = clock?.querySelector(".time-difference");
+
+    if (!clock || difference === null) {
+      currentBox?.remove();
+
       return;
     }
 
-    const topClock = document.querySelector(
-      ".board-layout-top .clock-component"
-    ) as HTMLDivElement;
-    const bottomClock = document.querySelector(
-      ".board-layout-bottom .clock-component"
-    ) as HTMLDivElement;
+    const text = formatDifference(difference);
 
-    const partnerTopClock = document.querySelector(
-      ".bughouse-player-top .clock-component"
-    ) as HTMLDivElement;
-    const partnerBottomClock = document.querySelector(
-      ".bughouse-player-bottom .clock-component"
-    ) as HTMLDivElement;
-
-    this.updateClocks(
-      topClock,
-      bottomClock,
-      partnerTopClock,
-      partnerBottomClock
-    );
-    this.updateLags();
-  }
-
-  private updateClocks(
-    topClock: HTMLDivElement,
-    bottomClock: HTMLDivElement,
-    partnerTopClock: HTMLDivElement,
-    partnerBottomClock: HTMLDivElement
-  ) {
-    const partnerTopDifference = this.getTimeDifference(
-      this.topPartnerUser.time,
-      this.bottomUser.time
-    );
-    this.createDifferenceElement(partnerTopClock, partnerTopDifference);
-
-    const bottomDifference = this.getTimeDifference(
-      this.bottomUser.time,
-      this.topPartnerUser.time
-    );
-    this.createDifferenceElement(bottomClock, bottomDifference);
-
-    const partnerBottomDifference = this.getTimeDifference(
-      this.bottomPartnerUser.time,
-      this.topUser.time
-    );
-    this.createDifferenceElement(partnerBottomClock, partnerBottomDifference);
-
-    const topDifference = this.getTimeDifference(
-      this.topUser.time,
-      this.bottomPartnerUser.time
-    );
-    this.createDifferenceElement(topClock, topDifference);
-  }
-
-  private createDifferenceElement(container: HTMLDivElement, time: string) {
-    const box =
-      container.querySelector(".time-difference") ??
-      document.createElement("div");
-
-    box.classList.remove("positive");
-    box.classList.remove("negative");
-    box.classList.add(
-      "time-difference",
-      time.startsWith("+") ? "positive" : "negative"
-    );
-    box.innerHTML = time;
-
-    container.insertBefore(box, container.childNodes[1]);
-  }
-
-  private getTimeDifference(ms1: number, ms2: number) {
-    // Obliczenie różnicy w milisekundach
-    const diff = ms1 - ms2;
-
-    // Obliczenie różnicy w sekundach i milisekundach
-    const sign = diff >= 0 ? "+" : "-";
-    const absDiff = Math.abs(diff);
-    const seconds = Math.floor(absDiff / 10);
-    const milliseconds = absDiff % 10;
-
-    return `${sign}${seconds}.${milliseconds}`;
-  }
-
-  private updateLags() {
-    function createLagBox(container: HTMLDivElement, time: number) {
-      const elem =
-        container.querySelector(".time-lag") ?? document.createElement("div");
-
-      elem.classList.add("time-lag");
-
-      elem.innerHTML = `${time}ms`;
-
-      container.appendChild(elem);
+    if (currentBox?.textContent === text) {
+      return;
     }
 
-    const topLagBox = document.querySelector(
-      ".board-layout-top .cc-user-block-component"
-    ) as HTMLDivElement;
-    createLagBox(topLagBox, this.topUser.lag);
+    const box = currentBox ?? document.createElement("div");
+    box.className = `time-difference ${
+      text.startsWith("+") ? "positive" : "negative"
+    }`;
+    box.textContent = text;
 
-    const bottomLagBox = document.querySelector(
-      ".board-layout-bottom .cc-user-block-component"
-    ) as HTMLDivElement;
-    createLagBox(bottomLagBox, this.bottomUser.lag);
+    if (!currentBox) {
+      clock.insertBefore(box, clock.querySelector('[role="timer"]'));
+    }
+  }
 
-    const topPartnerLagBox = document.querySelector(
-      ".bughouse-player-top .user-tagline-compact-row"
-    ) as HTMLDivElement;
-    createLagBox(topPartnerLagBox, this.topPartnerUser.lag);
+  private renderLag(seat: ClockSeat, isVisible: boolean) {
+    const container = document.querySelector(seat.lagSelector);
+    const currentBox = container?.querySelector(".time-lag");
+    const lag = this.tracker.getLag(seat.name);
 
-    const bottomPartnerLagBox = document.querySelector(
-      ".bughouse-player-bottom .user-tagline-compact-row"
-    ) as HTMLDivElement;
-    createLagBox(bottomPartnerLagBox, this.bottomPartnerUser.lag);
+    if (!container || !isVisible || lag === null) {
+      currentBox?.remove();
+
+      return;
+    }
+
+    const text = `${lag}ms`;
+
+    if (currentBox?.textContent === text) {
+      return;
+    }
+
+    const box = currentBox ?? document.createElement("div");
+    box.className = "time-lag";
+    box.textContent = text;
+
+    if (!currentBox) {
+      container.appendChild(box);
+    }
   }
 }
 

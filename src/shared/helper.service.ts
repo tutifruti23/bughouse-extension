@@ -6,7 +6,10 @@ class HelperService {
     await new Promise((resolve) => setTimeout(resolve, time ?? 275));
   }
 
-  async waitFor<T>(find: () => T, timeout = WAIT_FOR_TIMEOUT): Promise<T | null> {
+  async waitFor<T>(
+    find: () => T,
+    timeout = WAIT_FOR_TIMEOUT
+  ): Promise<T | null> {
     for (let waited = 0; waited < timeout; waited += WAIT_FOR_STEP) {
       const found = find();
 
@@ -18,6 +21,13 @@ class HelperService {
     }
 
     return null;
+  }
+
+  isTyping() {
+    return (
+      document.activeElement instanceof HTMLInputElement ||
+      document.activeElement instanceof HTMLTextAreaElement
+    );
   }
 
   getUserColor() {

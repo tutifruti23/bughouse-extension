@@ -1,3 +1,9 @@
+declare global {
+  interface Navigator {
+    readonly userActivation?: { readonly hasBeenActive: boolean };
+  }
+}
+
 export type AudioSounds =
   | "no heavy"
   | "heavy"
@@ -35,7 +41,16 @@ export type AudioSounds =
   | "don't trade"
   | "partnership request";
 
+const SUGGESTION_NOTES = [
+  { frequency: 659, start: 0 },
+  { frequency: 988, start: 0.11 },
+];
+const SUGGESTION_NOTE_DURATION = 0.35;
+const SUGGESTION_VOLUME = 0.25;
+
 class AudioService {
+  private audioContext?: AudioContext;
+
   play(sound: AudioSounds) {
     const audio = this.getTextAudioSrc(sound);
     audio.play();
@@ -47,6 +62,39 @@ class AudioService {
     );
     audio.volume = 0.3;
     audio.play();
+  }
+
+  playSuggestion() {
+    if (navigator.userActivation?.hasBeenActive === false) {
+      return;
+    }
+
+    this.audioContext ??= new AudioContext();
+    this.audioContext.resume();
+    this.scheduleSuggestion(this.audioContext);
+  }
+
+  private scheduleSuggestion(context: BaseAudioContext) {
+    SUGGESTION_NOTES.forEach(({ frequency, start }) => {
+      const startTime = context.currentTime + start;
+      const endTime = startTime + SUGGESTION_NOTE_DURATION;
+
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.exponentialRampToValueAtTime(
+        SUGGESTION_VOLUME,
+        startTime + 0.01
+      );
+      gain.gain.exponentialRampToValueAtTime(0.001, endTime);
+      gain.connect(context.destination);
+
+      const oscillator = context.createOscillator();
+      oscillator.type = "triangle";
+      oscillator.frequency.value = frequency;
+      oscillator.connect(gain);
+      oscillator.start(startTime);
+      oscillator.stop(endTime);
+    });
   }
 
   private getTextAudioSrc(text: AudioSounds) {
