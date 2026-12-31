@@ -63,9 +63,8 @@
   top: var(--partnerBoardPadding, 4px);
   right: var(--partnerBoardPadding, 4px);
   bottom: auto;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
+  flex-flow: row wrap;
+  gap: 4px 6px;
   width: calc(var(--partnerSideWidth, 92px) - 6px);
   height: auto;
 }
@@ -73,13 +72,28 @@
 .bughouse-chessboard-component
   .bughouse-player-component.bughouse-player-component.bughouse-player-horizontal.bughouse-player-bottom {
   top: calc(var(--partnerBoardPadding, 4px) + var(--bughouse-board-width));
-  flex-direction: column-reverse;
+  flex-wrap: wrap-reverse;
   transform: translateY(-100%);
 }
 
-.bughouse-player-component
-  :is(.bughouse-player-avatar, .cc-country-flag-component, .clock-icon-icon) {
+.bughouse-player-component :is(.cc-country-flag-component, .clock-icon-icon) {
   display: none;
+}
+
+.bughouse-chessboard-component
+  .bughouse-player-component.bughouse-player-component
+  .bughouse-player-avatar {
+  position: static;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.bughouse-player-component .bughouse-player-avatar .cc-avatar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .bughouse-chessboard-component
@@ -90,6 +104,20 @@
   width: auto;
   min-width: 0;
   margin: 0;
+}
+
+.bughouse-chessboard-component
+  .bughouse-player-component.bughouse-player-component.bughouse-player-horizontal
+  .bughouse-player-avatar {
+  width: clamp(18px, (var(--bughouse-board-width) - 215px) * 100, 24px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.bughouse-chessboard-component
+  .bughouse-player-component.bughouse-player-component.bughouse-player-horizontal
+  .bughouse-player-tagline {
+  flex-basis: clamp(40px, (var(--bughouse-board-width) - 215px) * 100, 84px);
 }
 
 .bughouse-player-component .user-tagline-compact-row {
@@ -139,8 +167,10 @@
 .bughouse-chessboard-component
   .bughouse-player-component.bughouse-player-component.bughouse-player-horizontal
   .clock-component.clock-sidebar.bughouse-player-clock {
+  flex: 0 0 100%;
   flex-direction: column;
   justify-content: center;
+  box-sizing: border-box;
   gap: 2px;
   height: auto;
   padding: 4px 6px;
